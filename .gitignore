@@ -1,0 +1,7 @@
+﻿target/
+.idea/
+*.class
+.env
+
+# Local secrets (use application.properties.example)
+src/main/resources/application.properties
