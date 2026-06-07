@@ -13,4 +13,5 @@ public class OrderStatusMessage {
     private Long userId;
     private OrderStatus status;
     private String message;
+    private OrderDto order;
 }

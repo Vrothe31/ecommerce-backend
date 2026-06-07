@@ -10,12 +10,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class OrderService {
+
+    private static final int DEFAULT_DELIVERY_DAYS = 5;
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -30,6 +33,8 @@ public class OrderService {
         Order order = Order.builder()
                 .user(user)
                 .status(OrderStatus.PENDING)
+                .deliveryAddress(toEntity(request.getDeliveryAddress()))
+                .estimatedDeliveryDate(LocalDate.now().plusDays(DEFAULT_DELIVERY_DAYS))
                 .items(new ArrayList<>())
                 .build();
 
@@ -65,12 +70,15 @@ public class OrderService {
         order.setTotalAmount(total);
         Order saved = orderRepository.save(order);
 
+        OrderDto dto = toDto(saved);
         webSocketService.sendOrderUpdate(userId, new OrderStatusMessage(
                 saved.getId(), userId, saved.getStatus(),
-                "Order #" + saved.getId() + " placed successfully!"
+                "Order #" + saved.getId() + " placed successfully! Expected by "
+                        + saved.getEstimatedDeliveryDate(),
+                dto
         ));
 
-        return toDto(saved);
+        return dto;
     }
 
     public List<OrderDto> getUserOrders(Long userId) {
@@ -89,13 +97,67 @@ public class OrderService {
         order.setStatus(status);
         Order saved = orderRepository.save(order);
 
+        OrderDto dto = toDto(saved);
         Long userId = order.getUser().getId();
         webSocketService.sendOrderUpdate(userId, new OrderStatusMessage(
                 saved.getId(), userId, saved.getStatus(),
-                "Order #" + saved.getId() + " is now " + status.name()
+                "Order #" + saved.getId() + " is now " + status.name(),
+                dto
         ));
 
-        return toDto(saved);
+        return dto;
+    }
+
+    @Transactional
+    public OrderDto assignDelivery(Long orderId, AssignDeliveryRequest request) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+
+        order.setDeliveryAgentName(request.getAgentName());
+        order.setDeliveryAgentPhone(request.getAgentPhone());
+        if (request.getEstimatedDeliveryDate() != null) {
+            order.setEstimatedDeliveryDate(request.getEstimatedDeliveryDate());
+        }
+        Order saved = orderRepository.save(order);
+
+        OrderDto dto = toDto(saved);
+        Long userId = order.getUser().getId();
+        webSocketService.sendOrderUpdate(userId, new OrderStatusMessage(
+                saved.getId(), userId, saved.getStatus(),
+                "Order #" + saved.getId() + " assigned to " + request.getAgentName()
+                        + ", arriving by " + saved.getEstimatedDeliveryDate(),
+                dto
+        ));
+
+        return dto;
+    }
+
+    private DeliveryAddress toEntity(DeliveryAddressDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return DeliveryAddress.builder()
+                .fullName(dto.getFullName())
+                .phone(dto.getPhone())
+                .line1(dto.getLine1())
+                .city(dto.getCity())
+                .state(dto.getState())
+                .pincode(dto.getPincode())
+                .build();
+    }
+
+    private DeliveryAddressDto toDto(DeliveryAddress address) {
+        if (address == null) {
+            return null;
+        }
+        return DeliveryAddressDto.builder()
+                .fullName(address.getFullName())
+                .phone(address.getPhone())
+                .line1(address.getLine1())
+                .city(address.getCity())
+                .state(address.getState())
+                .pincode(address.getPincode())
+                .build();
     }
 
     private OrderDto toDto(Order order) {
@@ -113,6 +175,10 @@ public class OrderService {
                 .totalAmount(order.getTotalAmount())
                 .status(order.getStatus())
                 .createdAt(order.getCreatedAt())
+                .deliveryAddress(toDto(order.getDeliveryAddress()))
+                .estimatedDeliveryDate(order.getEstimatedDeliveryDate())
+                .deliveryAgentName(order.getDeliveryAgentName())
+                .deliveryAgentPhone(order.getDeliveryAgentPhone())
                 .items(items)
                 .build();
     }
