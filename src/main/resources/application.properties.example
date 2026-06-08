@@ -1,13 +1,44 @@
 ﻿spring.application.name=shopzone-backend
 server.port=8080
+
+# Database
 spring.datasource.url=jdbc:mysql://localhost:3306/shopzone?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
 spring.datasource.username=root
 spring.datasource.password=YOUR_PASSWORD
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
+spring.jpa.show-sql=false
 spring.jpa.properties.hibernate.format_sql=true
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
-app.jwt.secret=CHANGE_ME_TO_A_LONG_RANDOM_SECRET_AT_LEAST_256_BITS
+
+# JWT
+app.jwt.secret=CHANGE_ME_TO_A_LONG_RANDOM_SECRET_AT_LEAST_256_BITS_FOR_PRODUCTION_USE
 app.jwt.expiration=86400000
+app.jwt.refresh-expiration=604800000
+
+# CORS
 app.cors.allowed-origins=http://localhost:5173,http://localhost:5174
+
+# Email (set app.mail.enabled=true to send real emails)
+app.mail.enabled=false
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=your-email@gmail.com
+spring.mail.password=your-app-password
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# Cloudinary (set app.cloudinary.enabled=true for image uploads)
+app.cloudinary.enabled=false
+app.cloudinary.cloud-name=your-cloud-name
+app.cloudinary.api-key=your-api-key
+app.cloudinary.api-secret=your-api-secret
+
+# Razorpay (set app.razorpay.enabled=true for real payments)
+app.razorpay.enabled=false
+app.razorpay.key-id=your-razorpay-key-id
+app.razorpay.key-secret=your-razorpay-key-secret
+
+# Google OAuth (optional)
+spring.security.oauth2.client.registration.google.client-id=your-google-client-id
+spring.security.oauth2.client.registration.google.client-secret=your-google-client-secret

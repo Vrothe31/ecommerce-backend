@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -19,6 +20,9 @@ public class JwtService {
     @Value("${app.jwt.expiration}")
     private long expiration;
 
+    @Value("${app.jwt.refresh-expiration:604800000}")
+    private long refreshExpiration;
+
     private SecretKey getKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
@@ -28,10 +32,19 @@ public class JwtService {
                 .subject(email)
                 .claim("userId", userId)
                 .claim("role", role)
+                .claim("type", "access")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getKey())
                 .compact();
+    }
+
+    public String generateRefreshToken() {
+        return UUID.randomUUID().toString();
+    }
+
+    public long getRefreshExpirationMs() {
+        return refreshExpiration;
     }
 
     public String extractEmail(String token) {
